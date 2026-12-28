@@ -40,5 +40,5 @@ GitHub toont grote pdf's niet altijd. Dan download ik het bestand.
 ## Wie maakte wat?
 
 - **Mijn leerkracht**: de lessen, de oefeningen in de mappen `Leerkracht`, en het examen van november 2026.
-- **Claude (AI)**, op mijn vraag: het leerboek, de extra oefeningen, de oefenexamens en de oplossingen.
+- **Extra studiemateriaal**, dus niet van school: het leerboek, de extra oefeningen, de oefenexamens en de oplossingen.
 - **Ikzelf**: alles in de mappen `Mijn uitwerking`.

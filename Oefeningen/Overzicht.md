@@ -7,8 +7,8 @@ Per les zijn er oefeningen van mijn leerkracht en extra oefeningen. In totaal zi
 | Map | Wat erin staat |
 |---|---|
 | `Leerkracht` | De opgaven van mijn leerkracht |
-| `Extra` | Extra opgaven, gemaakt door Claude (AI) |
-| `Oplossingen` | Per oefening een volledig project, gemaakt en getest door Claude. In `Van mijn leerkracht` staat wat ik van school kreeg |
+| `Extra` | Extra opgaven, niet van school |
+| `Oplossingen` | Per oefening een volledig project, gebouwd en getest. In `Van mijn leerkracht` staat wat ik van school kreeg |
 | `Mijn uitwerking` | Wat ik zelf maakte |
 
 ## Een oplossing openen
