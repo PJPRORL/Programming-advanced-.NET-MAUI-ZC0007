@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ExamenRijschool/ExamenRijschool.csproj" />
+  <Project Path="ExamenRijschool.Tests/ExamenRijschool.Tests.csproj" />
+</Solution>

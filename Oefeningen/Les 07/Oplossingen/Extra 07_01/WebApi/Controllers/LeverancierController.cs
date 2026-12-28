@@ -1,0 +1,150 @@
+using Microsoft.AspNetCore.Mvc;
+using WebApi.Data;
+using WebApi.Models;
+using WebApi.Repositories;
+
+namespace WebApi.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class LeverancierController : ControllerBase
+{
+    private readonly IUnitOfWork _uow;
+    private readonly ILogger<LeverancierController> _logger;
+
+    public LeverancierController(IUnitOfWork uow, ILogger<LeverancierController> logger)
+    {
+        _uow = uow;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<Leverancier>>> GetAlle()
+    {
+        _logger.LogInformation("GET api/leverancier");
+
+        return Ok((await _uow.LeverancierRepository.GetAllAsync()).OrderBy(x => x.Id));
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Leverancier>> GetById(int id)
+    {
+        _logger.LogInformation("GET api/leverancier/{Id}", id);
+
+        Leverancier? leverancier = await _uow.LeverancierRepository.GetByIdAsync(id);
+
+        if (leverancier == null)
+        {
+            return NietGevonden(id);
+        }
+
+        return Ok(leverancier);
+    }
+
+    [HttpGet("{id}/artikelen")]
+    public async Task<ActionResult<List<Artikel>>> GetArtikelen(int id)
+    {
+        _logger.LogInformation("GET api/leverancier/{Id}/artikelen", id);
+
+        if (!await _uow.LeverancierRepository.ExistsAsync(id))
+        {
+            return NietGevonden(id);
+        }
+
+        return Ok(await _uow.ArtikelRepository.GetByLeverancierAsync(id));
+    }
+
+    [HttpGet("{id}/artikelen/tellen")]
+    public async Task<ActionResult> CountArtikelen(int id)
+    {
+        _logger.LogInformation("GET api/leverancier/{Id}/artikelen/tellen", id);
+
+        if (!await _uow.LeverancierRepository.ExistsAsync(id))
+        {
+            return NietGevonden(id);
+        }
+
+        int count = await _uow.ArtikelRepository.CountByLeverancierAsync(id);
+
+        return Ok(new { count });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Leverancier>> VoegToe(Leverancier leverancier)
+    {
+        _logger.LogInformation("POST api/leverancier");
+
+        if (string.IsNullOrWhiteSpace(leverancier.Naam))
+        {
+            return Geweigerd("Een leverancier moet een naam hebben.");
+        }
+
+        leverancier.Id = 0;
+
+        _uow.LeverancierRepository.Add(leverancier);
+        await _uow.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = leverancier.Id }, leverancier);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult> Wijzig(int id, Leverancier leverancier)
+    {
+        _logger.LogInformation("PUT api/leverancier/{Id}", id);
+
+        // enkel kijken of hij bestaat: het object zelf halen we niet op
+        if (!await _uow.LeverancierRepository.ExistsAsync(id))
+        {
+            _logger.LogWarning("Geen leverancier met Id {Id}", id);
+            return NotFound($"Kan geen leverancier bijwerken met Id {id}, omdat deze niet bestaat.");
+        }
+
+        if (string.IsNullOrWhiteSpace(leverancier.Naam))
+        {
+            return Geweigerd("Een leverancier moet een naam hebben.");
+        }
+
+        leverancier.Id = id;
+        _uow.LeverancierRepository.Update(leverancier);
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Verwijder(int id)
+    {
+        _logger.LogInformation("DELETE api/leverancier/{Id}", id);
+
+        Leverancier? leverancier = await _uow.LeverancierRepository.GetByIdAsync(id);
+
+        if (leverancier == null)
+        {
+            _logger.LogError("Geen leverancier om te verwijderen met Id {Id}", id);
+            return NotFound($"We vonden geen leverancier met Id {id}.");
+        }
+
+        // eerst kijken: anders weigert de database, en krijgt de client een 500
+        if (await _uow.ArtikelRepository.HasAnyVanLeverancierAsync(id))
+        {
+            return Geweigerd("Deze leverancier levert nog artikelen.");
+        }
+
+        _uow.LeverancierRepository.Delete(leverancier);
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    private NotFoundObjectResult NietGevonden(int id)
+    {
+        _logger.LogWarning("Geen leverancier met Id {Id}", id);
+        return NotFound($"We vonden geen leverancier met Id {id}.");
+    }
+
+    private BadRequestObjectResult Geweigerd(string reden)
+    {
+        _logger.LogWarning("400: {Reden}", reden);
+        return BadRequest(reden);
+    }
+}

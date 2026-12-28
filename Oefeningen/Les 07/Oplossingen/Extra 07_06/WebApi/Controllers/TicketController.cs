@@ -1,0 +1,349 @@
+using Microsoft.AspNetCore.Mvc;
+using WebApi.Data;
+using WebApi.Models;
+using WebApi.Repositories;
+
+namespace WebApi.Controllers;
+
+[ApiController]
+[Route("tickets")]
+public class TicketController : ControllerBase
+{
+    private readonly IUnitOfWork _uow;
+    private readonly ILogger<TicketController> _logger;
+
+    public TicketController(IUnitOfWork uow, ILogger<TicketController> logger)
+    {
+        _uow = uow;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<Ticket>>> GetGeldig()
+    {
+        _logger.LogInformation("GET /tickets");
+
+        return Ok(await _uow.TicketRepository.GetGeldigeAsync());
+    }
+
+    [HttpGet("alles")]
+    public async Task<ActionResult<List<Ticket>>> GetAlles()
+    {
+        _logger.LogInformation("GET /tickets/alles");
+
+        return Ok((await _uow.TicketRepository.GetAllAsync()).OrderBy(x => x.Id));
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Ticket>> GetById(int id)
+    {
+        _logger.LogInformation("GET /tickets/{Id}", id);
+
+        Ticket? ticket = await _uow.TicketRepository.GetGeldigByIdAsync(id);
+
+        if (ticket == null)
+        {
+            return NietGevonden(id);
+        }
+
+        return Ok(ticket);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Ticket>> Verkoop(Ticket ticket)
+    {
+        _logger.LogInformation("POST /tickets");
+
+        bool concertBestaat = await _uow.ConcertRepository.ExistsAsync(ticket.ConcertId);
+
+        string? fout = await ControleerAsync(ticket, concertBestaat, 0);
+        if (fout != null)
+        {
+            return Geweigerd(fout);
+        }
+
+        int[] ids = await _uow.TicketRepository.GetExistingIdsAsync();
+        ticket.Id = ids.DefaultIfEmpty().Max() + 1;
+        ticket.IsGeannuleerd = false;
+
+        _uow.TicketRepository.Add(ticket);
+        await _uow.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = ticket.Id }, ticket);
+    }
+
+    [HttpPost("groep")]
+    public async Task<ActionResult<List<Ticket>>> VerkoopGroep(List<Ticket> tickets)
+    {
+        _logger.LogInformation("POST /tickets/groep, {Aantal} tickets", tickets.Count);
+
+        if (tickets.Count == 0)
+        {
+            return Geweigerd("Een groep moet minstens één ticket bevatten.");
+        }
+
+        // alle concerten in één query, en niet één query per ticket
+        int[] concertIds = await _uow.ConcertRepository.GetExistingIdsAsync();
+
+        foreach (Ticket ticket in tickets)
+        {
+            string? fout = await ControleerAsync(ticket, concertIds.Contains(ticket.ConcertId), 0);
+            if (fout != null)
+            {
+                return Geweigerd(fout);
+            }
+        }
+
+        // een HashSet neemt dezelfde plaats maar één keer aan: de tweede keer geeft Add false
+        HashSet<(int, int, int)> plaatsen = new HashSet<(int, int, int)>();
+
+        foreach (Ticket ticket in tickets)
+        {
+            if (!plaatsen.Add((ticket.ConcertId, ticket.Rij, ticket.Stoel)))
+            {
+                return Geweigerd($"Rij {ticket.Rij} stoel {ticket.Stoel} komt twee keer voor in deze groep.");
+            }
+        }
+
+        int[] ids = await _uow.TicketRepository.GetExistingIdsAsync();
+        int id = ids.DefaultIfEmpty().Max();
+
+        foreach (Ticket ticket in tickets)
+        {
+            id++;
+            ticket.Id = id;
+            ticket.IsGeannuleerd = false;
+            _uow.TicketRepository.Add(ticket);
+        }
+
+        // één keer bewaren, na de lus
+        await _uow.SaveChangesAsync();
+
+        return Ok(tickets);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult> Wijzig(int id, Ticket ticket)
+    {
+        _logger.LogInformation("PUT /tickets/{Id}", id);
+
+        Ticket? bestaand = await _uow.TicketRepository.GetGeldigByIdAsync(id);
+
+        if (bestaand == null)
+        {
+            return NietGevonden(id);
+        }
+
+        // een ticket blijft bij zijn concert, wat de client ook meestuurt
+        ticket.ConcertId = bestaand.ConcertId;
+
+        // zijn eigen plaats mag hij houden
+        string? fout = await ControleerAsync(ticket, true, id);
+        if (fout != null)
+        {
+            return Geweigerd(fout);
+        }
+
+        bestaand.Naam = ticket.Naam;
+        bestaand.Rij = ticket.Rij;
+        bestaand.Stoel = ticket.Stoel;
+        bestaand.Prijs = ticket.Prijs;
+
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Annuleer(int id)
+    {
+        _logger.LogInformation("DELETE /tickets/{Id}", id);
+
+        Ticket? ticket = await _uow.TicketRepository.GetGeldigByIdAsync(id);
+
+        if (ticket == null)
+        {
+            _logger.LogError("Geen geldig ticket om te annuleren met Id {Id}", id);
+            return NotFound();
+        }
+
+        await _uow.TicketRepository.AnnuleerAsync(id);
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpPut("herstel/{id}")]
+    public async Task<ActionResult> Herstel(int id)
+    {
+        _logger.LogInformation("PUT /tickets/herstel/{Id}", id);
+
+        Ticket? ticket = await _uow.TicketRepository.GetByIdAsync(id);
+
+        if (ticket == null)
+        {
+            return NietGevonden(id);
+        }
+
+        if (!ticket.IsGeannuleerd)
+        {
+            return Geweigerd("Dit ticket is niet geannuleerd.");
+        }
+
+        if (await _uow.TicketRepository.IsPlaatsBezetAsync(ticket.ConcertId, ticket.Rij, ticket.Stoel, id))
+        {
+            return Geweigerd($"Rij {ticket.Rij} stoel {ticket.Stoel} is intussen aan iemand anders verkocht.");
+        }
+
+        await _uow.TicketRepository.HerstelAsync(id);
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpGet("opbrengst")]
+    public async Task<ActionResult> GetOpbrengst()
+    {
+        _logger.LogInformation("GET /tickets/opbrengst");
+
+        double opbrengst = await _uow.TicketRepository.GetOpbrengstAsync();
+
+        return Ok(new { opbrengst });
+    }
+
+    [HttpPut("verhuis/{id}/{rij}/{stoel}")]
+    public async Task<ActionResult> Verhuis(int id, int rij, int stoel)
+    {
+        _logger.LogInformation("PUT /tickets/verhuis/{Id}/{Rij}/{Stoel}", id, rij, stoel);
+
+        Ticket? ticket = await _uow.TicketRepository.GetGeldigByIdAsync(id);
+
+        if (ticket == null)
+        {
+            return NietGevonden(id);
+        }
+
+        string? plaatsfout = ControleerPlaats(rij, stoel);
+        if (plaatsfout != null)
+        {
+            return Geweigerd(plaatsfout);
+        }
+
+        if (ticket.Rij == rij && ticket.Stoel == stoel)
+        {
+            return Geweigerd($"Dit ticket zit al op rij {rij} stoel {stoel}.");
+        }
+
+        if (await _uow.TicketRepository.IsPlaatsBezetAsync(ticket.ConcertId, rij, stoel, id))
+        {
+            return Geweigerd($"Rij {rij} stoel {stoel} is al verkocht.");
+        }
+
+        await _uow.TicketRepository.VerhuisAsync(id, rij, stoel);
+        await _uow.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpGet("rij/{rij}")]
+    public async Task<ActionResult<List<Ticket>>> GetPerRij(int rij)
+    {
+        _logger.LogInformation("GET /tickets/rij/{Rij}", rij);
+
+        return Ok(await _uow.TicketRepository.GetByRijAsync(rij));
+    }
+
+    [HttpGet("tellen/rij/{rij}")]
+    public async Task<ActionResult> CountPerRij(int rij)
+    {
+        _logger.LogInformation("GET /tickets/tellen/rij/{Rij}", rij);
+
+        int count = await _uow.TicketRepository.CountByRijAsync(rij);
+
+        return Ok(new { count });
+    }
+
+    [HttpGet("prijs/gemiddelde")]
+    public async Task<ActionResult> GetGemiddelde()
+    {
+        _logger.LogInformation("GET /tickets/prijs/gemiddelde");
+
+        double gemiddelde = await _uow.TicketRepository.GetGemiddeldePrijsAsync();
+
+        return Ok(new { gemiddelde });
+    }
+
+    [HttpGet("sorteren/prijs")]
+    public async Task<ActionResult<List<Ticket>>> GetGesorteerd([FromQuery] bool descending = false)
+    {
+        _logger.LogInformation("GET /tickets/sorteren/prijs, descending: {Descending}", descending);
+
+        return Ok(await _uow.TicketRepository.GetSortedByPrijsAsync(descending));
+    }
+
+    // eigenId: het ticket dat zijn eigen plaats mag houden. Bij een nieuw ticket is dat 0:
+    // geen enkel bestaand ticket heeft Id 0.
+    private async Task<string?> ControleerAsync(Ticket ticket, bool concertBestaat, int eigenId)
+    {
+        if (string.IsNullOrWhiteSpace(ticket.Naam))
+        {
+            return "Een ticket moet op naam staan.";
+        }
+
+        if (ticket.Naam.Length > 100)
+        {
+            return "De naam mag hoogstens 100 tekens lang zijn.";
+        }
+
+        string? plaatsfout = ControleerPlaats(ticket.Rij, ticket.Stoel);
+        if (plaatsfout != null)
+        {
+            return plaatsfout;
+        }
+
+        if (ticket.Prijs <= 0)
+        {
+            return "De prijs moet groter zijn dan 0.";
+        }
+
+        if (!concertBestaat)
+        {
+            return $"We vonden geen concert met Id {ticket.ConcertId}.";
+        }
+
+        if (await _uow.TicketRepository.IsPlaatsBezetAsync(ticket.ConcertId, ticket.Rij, ticket.Stoel, eigenId))
+        {
+            return $"Rij {ticket.Rij} stoel {ticket.Stoel} is al verkocht.";
+        }
+
+        return null;
+    }
+
+    private string? ControleerPlaats(int rij, int stoel)
+    {
+        if (rij < 1)
+        {
+            return "De rij moet minstens 1 zijn.";
+        }
+
+        if (stoel < 1)
+        {
+            return "De stoel moet minstens 1 zijn.";
+        }
+
+        return null;
+    }
+
+    // loggen en antwoorden op één plaats
+    private NotFoundResult NietGevonden(int id)
+    {
+        _logger.LogWarning("Geen ticket met Id {Id}", id);
+        return NotFound();
+    }
+
+    private BadRequestObjectResult Geweigerd(string reden)
+    {
+        _logger.LogWarning("400: {Reden}", reden);
+        return BadRequest(reden);
+    }
+}

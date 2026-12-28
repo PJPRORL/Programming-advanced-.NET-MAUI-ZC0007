@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="VerhuurApp/VerhuurApp.csproj" />
+  <Project Path="VerhuurApp.Tests/VerhuurApp.Tests.csproj" />
+</Solution>

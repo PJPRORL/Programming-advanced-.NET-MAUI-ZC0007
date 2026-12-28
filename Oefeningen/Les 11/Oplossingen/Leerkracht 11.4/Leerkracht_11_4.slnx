@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EvenementApp/EvenementApp.csproj" />
+  <Project Path="EvenementApp.Tests/EvenementApp.Tests.csproj" />
+</Solution>

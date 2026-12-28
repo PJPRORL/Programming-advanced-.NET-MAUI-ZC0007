@@ -1,0 +1,27 @@
+# Eén database voor alle oefeningen.
+# Starten: docker compose up -d        Stoppen: docker compose stop
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: oefeningen_pa_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: JeWachtwoordHier   # hetzelfde als in appsettings.json van elke oplossing
+    ports:
+      - "5432:5432"
+    volumes:
+      - oefeningen_pa_data:/var/lib/postgresql/data
+
+  pgadmin-tool:
+    image: dpage/pgadmin4
+    container_name: oefeningen_pa_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: student@opleiding.be
+      PGADMIN_DEFAULT_PASSWORD: Welkom01!
+    ports:
+      - "8080:80"   # http://localhost:8080
+    depends_on:
+      - postgres-db
+
+volumes:
+  oefeningen_pa_data:
