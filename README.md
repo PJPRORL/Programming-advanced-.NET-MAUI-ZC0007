@@ -15,9 +15,9 @@ Hier bewaar ik alles van het vak Programming Advanced: de lessen, de oefeningen 
 
 | Boek | Wat erin staat | Openen |
 |---|---|---|
-| **1 · De bouwstenen** | Elk stukje C# apart, met een voorbeeld uit een echte oefening | [pdf](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%201%20-%20De%20bouwstenen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%201%20-%20De%20bouwstenen.docx) |
-| **2 · De lessen** | Les 01 tot 11, stap voor stap | [pdf](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%202%20-%20De%20lessen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%202%20-%20De%20lessen.docx) |
-| **3 · Examens en oplossingen** | Een stappenplan, de theorie, zes examens en 115 oefeningen, volledig uitgewerkt | [pdf](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V16%20-%20Boek%203%20-%20Examens%20en%20oplossingen.docx) |
+| **1 · De bouwstenen** | Elk stukje C# apart, met een voorbeeld uit een echte oefening | [pdf](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%201%20-%20De%20bouwstenen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%201%20-%20De%20bouwstenen.docx) |
+| **2 · De lessen** | Les 01 tot 11, stap voor stap | [pdf](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%202%20-%20De%20lessen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%202%20-%20De%20lessen.docx) |
+| **3 · Examens en oplossingen** | Een stappenplan, de theorie, zes examens en 115 oefeningen, volledig uitgewerkt | [pdf](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf) · [Word](Leerboek/CSharp%20-%20leerboek%20V17%20-%20Boek%203%20-%20Examens%20en%20oplossingen.docx) |
 
 GitHub toont grote pdf's niet altijd. Dan download ik het bestand.
 
