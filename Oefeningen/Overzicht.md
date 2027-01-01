@@ -1,6 +1,6 @@
 # Overzicht van de oefeningen
 
-Per les zijn er oefeningen van mijn leerkracht en extra oefeningen. In totaal zijn het er 115. Elke oefening heeft een opgave en een volledig project als oplossing. De uitleg bij elke oplossing staat in [Boek 3](../Leerboek/CSharp%20-%20leerboek%20V18%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf).
+Per les zijn er oefeningen van mijn leerkracht en extra oefeningen. In totaal zijn het er 115. Elke oefening heeft een opgave en een volledig project als oplossing. De uitleg bij elke oplossing staat in [Boek 3](../Leerboek/CSharp%20-%20leerboek%20V19%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf).
 
 ## Wat zit in welke map?
 

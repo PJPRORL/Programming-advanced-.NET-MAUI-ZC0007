@@ -10,7 +10,7 @@
 | [HardwareBeurs](6%20-%20HardwareBeurs) | Zelfde vorm, zonder hulp | 75 min | [project](6%20-%20HardwareBeurs/Oplossing) |
 | [Rijschool](7%20-%20Rijschool) | Les 01 tot 11: generieke repository, Unit of Work, DTO’s, validatie en tests | 160 min | [project](7%20-%20Rijschool/Oplossing) |
 
-De Klankkast, de Muziekschool, het Kookatelier, de HardwareBeurs en de Rijschool zijn extra oefenexamens. Het examen van november is van mijn leerkracht. Alle oplossingen staan met uitleg in [Boek 3](../Leerboek/CSharp%20-%20leerboek%20V18%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf). Wat ik zelf maakte, staat in `Mijn uitwerking`.
+De Klankkast, de Muziekschool, het Kookatelier, de HardwareBeurs en de Rijschool zijn extra oefenexamens. Het examen van november is van mijn leerkracht. Alle oplossingen staan met uitleg in [Boek 3](../Leerboek/CSharp%20-%20leerboek%20V19%20-%20Boek%203%20-%20Examens%20en%20oplossingen.pdf). Wat ik zelf maakte, staat in `Mijn uitwerking`.
 
 ## Zo oefen ik
 
